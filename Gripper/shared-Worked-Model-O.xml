@@ -1,0 +1,130 @@
+<mujoco>
+    <!--  最大关节数   最大接触点数    自定义关节     自定义站点      自定义传感器      自定义执行器        临时数据堆栈深度 -->
+    <size njmax="50" nconmax="100" nuser_jnt="1" nuser_site="1" nuser_sensor="1" nuser_actuator="6" nstack="100000"></size>
+
+    <visual>
+        <!--  雾的起始距离  雾的结束距离  雾的强度 -->
+        <map fogstart="3" fogend="5" force="0.1"></map>
+        <!--  阴影质量 -->
+        <quality shadowsize="1024"></quality>
+    </visual>
+
+    <asset> 
+        <!-- 定义纹理  立方体贴图     线性或径向渐变            两种渐变颜色                  分辨率             -->
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512" />
+        <!-- 定义纹理   2d                          棋盘格                                                                   标记         -->
+        <texture name="texplane" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 0.15 0.2" width="512" height="512" mark="cross" markrgb=".8 .8 .8" />
+        <!-- 定义平面材质                  反光程度         -->
+        <material name="matplane" reflectance="0.3" texture="texplane" texrepeat="100 100" texuniform="true" />
+        <mesh name="base_link" file="base_link.STL" />
+        <mesh name="Back_Link_L" file="Back_Link_L.STL" />
+        <mesh name="Short_Link_L" file="Short_Link_L.STL" />
+        <mesh name="Back_Link_R" file="Back_Link_R.STL" />
+        <mesh name="Short_Link_R" file="Short_Link_R.STL" />
+        <mesh name="Front_Link_L" file="Front_Link_L.STL" />
+        <mesh name="Long_Link_L" file="Long_Link_L.STL" />
+        <mesh name="Front_Link_R" file="Front_Link_R.STL" />
+        <mesh name="Long_Link_R" file="Long_Link_R.STL" />
+    </asset>
+
+    <!-- <contact>
+        <exclude body1="base_link" body2="left_finger"></exclude>
+        <exclude body1="base_link" body2="right_finger"></exclude>
+        <exclude body1="left_finger" body2="left_insert"></exclude>
+        <exclude body1="right_finger" body2="right_insert"></exclude>
+    </contact> -->
+
+    <default>
+        <!-- 默认使用mesh，不产生任何物理交互，不参与碰撞检测 -->
+        <default class="visual">
+            <!-- <geom name="floor" pos="0 0 0" size="15 15 1" type="plane" material="matplane" margin="0.001" condim="3" friction="1 0.005 0.0001"></geom> -->
+            <geom type="mesh" solref=".004 1" contype="0" conaffinity="0" group="0"></geom>
+        </default>
+        <default class="collision">
+        <!-- contype 碰撞类型，conaffinity 碰撞倾向 对于任意两个 geom A 和 B，MuJoCo 在生成接触点之前，会检查(contype A&conaffinity B)~=0或者(contype B&conaffinity A)~=0 -->
+        <!-- 只要以上任意一个条件成立，就认为 A 与 B “兼容”，会继续做几何重叠检测并生成接触点；否则这对 A/B 完全忽略，不会产生接触，也不会影响性能。& 是按位与（bitwise AND），“有公共位为 1” 就算兼容。 -->
+        <!-- <geom name="floor" contype="1" conaffinity="1"/> -->
+        <!-- <geom class="longlink" contype="2" conaffinity="1"/> -->
+        <!-- 检查 A=longlink, B=floor → (2 & 1)=0；但反向 (1 & 1)=1 → 兼容，机器人链节只会与地面碰撞，不会链节之间自碰。 -->
+        <!-- 只要有多种分类需求，就用位或（|）把对应的位组合起来。MuJoCo 在碰撞检测时会按位与（&）去匹配 conaffinity，只要任意一位同时为 1，便视作“兼容碰撞” -->
+        <!-- condim="3"：大多数工业仿真常用，模拟带有 Coulomb 摩擦的硬接触 -->
+            <default class="longlink">
+                <geom type="mesh"      contype="0" conaffinity="0"  group="1" ></geom>
+            </default>
+            <default class="Hard_tip">
+                <geom type="capsule" solimp="0.9 0.95 0.001" solref="0.01 1" friction="1.5" contype="2" conaffinity="10" priority = "1" group="1" condim="3"></geom>
+            </default>
+            <default class="object">
+                <geom type="box"       contype="4" conaffinity="14" group="1" priority="1" solref="1e-4" solimp="1e3 1e3 1e3" condim="6" friction="1.5"></geom>
+            </default>
+            <default class="platform">
+                <geom                  contype="8" conaffinity="20"  group="1" ></geom>
+            </default>
+            <default class="ghost">
+                <geom type="box"      contype="16" conaffinity="8"  group="1"></geom>
+            </default>
+        </default>
+        <!-- damping≈0.057：粘性阻尼，防止肘部来回抖动 -->
+        <!-- armature≈1.45e-9：等效惯性，微小值使动力学更平滑 -->
+        <!-- solreflimit="1e-5"：当关节达到行程极限时，使用非常高刚度的“软限位”弹簧 -->
+        <default class="elbow">
+            <joint type="hinge" damping="5.71287639e-02" armature="1.44810901e-09" solreflimit="1e-5"/>
+        </default>
+        <default class="Jxm330H">
+            <joint type="hinge" damping="2.28616804e+00" armature="4.82599651e-02" />
+        </default>
+        <default class="Jxm330F">
+            <joint type="hinge" damping="2.99875446e+00" armature="7.70645609e-02" />
+        </default>
+        <default class="JS">
+            <joint type="hinge" damping="1.29884556e-02" armature="1.00000000e-02" solreflimit="1e-5"/>
+        </default>
+    </default>
+
+    <!-- <sensor>
+        <jointpos name="joint:p_left" joint="joint:left"></jointpos>
+        <jointpos name="joint:p_right" joint="joint:right"></jointpos>
+        <jointpos name="joint:p_leftInsert" joint="joint:leftInsert"></jointpos>
+        <jointpos name="joint:p_rightInsert" joint="joint:rightInsert"></jointpos>
+        <jointpos name="joint:p_stand" joint="joint:stand"></jointpos>
+    </sensor> -->
+
+    <!-- anchor	连接点在第一个 body 的局部坐标系下的位置（x y z）。 -->
+    <equality>
+        <connect name="Connect_U" active="true" body1="robot0:Long_Link_U" body2="robot0:Front_Link_U" anchor="0.0405 0 0" solref="1e-9" solimp="1e9 1e9 1e9" />
+        <connect name="Connect_L" active="true" body1="robot0:Long_Link_L" body2="robot0:Front_Link_L" anchor="0.0405 0 0" solref="1e-9" solimp="1e9 1e9 1e9" />
+        <connect name="Connect_R" active="true" body1="robot0:Long_Link_R" body2="robot0:Front_Link_R" anchor="0.0405 0 0" solref="1e-9" solimp="1e9 1e9 1e9" />
+    </equality>
+
+    <actuator>
+        <!-- <position name="joint:A_left" joint="joint:left" ctrlrange="0 1.8807" kp="17.66408197" forcerange="-5 5" gear="1"></position>
+        <position name="joint:AT_right" joint="joint:right" ctrlrange="0 1.8807" kp="17.66408197" forcerange="-5 5" gear="1"></position>
+        <position name="joint:A_leftInsert" joint="joint:leftInsert" ctrlrange="0 0.34" gear="100" kp="20"></position>
+        <position name="joint:A_rightInsert" joint="joint:rightInsert" ctrlrange="0 0.34" gear="100" kp="20"></position>
+        <position name="joint:A_stand" joint="joint:stand" ctrlrange="0 3" kp="10"></position> -->
+
+        
+        <!-- 齿轮比，等效放大或缩小输出力/力矩；gear="1" 表示 1:1 -->
+        <!-- 输出力矩范围，等价于 “torque_range”，表示控制器能输出的最小/最大力矩；这里约 ±9.22 Nm -->
+        <position name="0" joint="robot0:Back_Joint_R"  ctrlrange="-3.1415 3.1415"  kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+        <position name="1" joint="robot0:Front_Joint_R" ctrlrange="-3.1415 3.1415" kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+        <position name="2" joint="robot0:Front_Joint_L" ctrlrange="-3.1415 3.1415 " kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+        <position name="3" joint="robot0:Back_Joint_L"  ctrlrange="-3.1415 3.1415" kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+        
+        <!-- <position name="4"
+                        joint="robot0:Lateral_Joint_L"
+                        ctrlrange="0 0"
+                        kp="27.4329889"
+                        gear="1"
+                        forcerange="-9.2229 9.2229"/>
+        <position name="5"
+                        joint="robot0:Lateral_Joint_R"
+                        ctrlrange="0 0"
+                        kp="27.4329889"
+                        gear="1"
+                        forcerange="-9.2229 9.2229"/> -->
+        <position name="6" joint="robot0:Front_Joint_U" ctrlrange="-3.1415 3.1415 " kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+        <position name="7" joint="robot0:Back_Joint_U"  ctrlrange="-3.1415 3.1415" kp="2.74329889e+01" gear="1" forcerange="-9.22290304e+00 9.22290304e+00"/>
+    </actuator>
+</mujoco>
+

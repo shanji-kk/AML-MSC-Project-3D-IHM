@@ -1,0 +1,23 @@
+#!/bin/bash
+#PBS -N ppo_IHM_train         
+#PBS -l select=1:ncpus=8:mem=32gb:ngpus=1  
+#PBS -l walltime=48:00:00     
+#PBS -o /rds/general/user/gd524/home/final_project/results/logs/${PBS_JOBID}.out
+#PBS -e /rds/general/user/gd524/home/final_project/results/logs/${PBS_JOBID}.err
+#PBS -j oe
+#PBS -m abe
+
+export WANDB_MODE=online  
+export WANDB_API_KEY=48eebbc63f79969ecfe32b4e36522b25b984fedc
+
+RDS_PROJECTS="/rds/general/user/gd524/home"
+RESULTS_PATH="$RDS_PROJECTS/final_project/results"
+LOGS_PATH="$RDS_PROJECTS/final_project/results/logs"
+mkdir -p "$RESULTS_PATH"
+mkdir -p "$LOGS_PATH"
+
+cd /rds/general/user/gd524/home/final_project
+
+python examplemujo.py
+
+echo "✅ task finished at: $(date)" >> "$RESULTS_PATH/result.txt"
